@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PRECO_MAX_CENTAVOS,
+  precoParaCampo,
   calcularSubtotal,
   formatarPreco,
   lerPreco,
@@ -22,13 +23,18 @@ describe('lerPreco', () => {
     ['R$12,99', 1299],
     [' R$\u00a012,99 ', 1299],
     ['99999,99', 9_999_999],
+    ['12,', 1200],
+    ['12.', 1200],
+    [',50', 50],
+    ['.5', 50],
+    ['R$ ,50', 50],
   ])('lê %j como %i centavos', (texto, centavos) => {
     expect(lerPreco(texto)).toBe(centavos);
   });
 
   it.each([
     '', '   ', 'R$', 'abc', '-1', '-0,01', '+1', '1.234,56', '1,234.56', '1,2,3', '1..2',
-    '12,999', '1.234', '12,', ',50', '1 2', '1e3', '0x10', 'Infinity', 'NaN', 'R$ R$ 1',
+    '12,999', '1.234', ',', '.', 'R$ ,', ',,5', ',555', '1 2', '1e3', '0x10', 'Infinity', 'NaN', 'R$ R$ 1',
     '100000', '100000,00', '999999999999999999999',
   ])('recusa %j', (texto) => {
     expect(lerPreco(texto)).toBeNull();
@@ -53,6 +59,19 @@ describe('formatarPreco', () => {
     [123456789012, 'R$ 1.234.567.890,12'],
   ])('%i vira %s', (centavos, texto) => {
     expect(formatarPreco(centavos)).toBe(texto);
+  });
+});
+
+describe('precoParaCampo', () => {
+  it.each([
+    [0, '0,00'],
+    [5, '0,05'],
+    [1299, '12,99'],
+    [123456, '1234,56'],
+    [9_999_999, '99999,99'],
+  ])('%i vira %j, e o leitor aceita de volta', (centavos, texto) => {
+    expect(precoParaCampo(centavos)).toBe(texto);
+    expect(lerPreco(precoParaCampo(centavos))).toBe(centavos);
   });
 });
 

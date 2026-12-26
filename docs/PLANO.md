@@ -64,7 +64,7 @@ Repositório, agentes, build, testes de segurança, imagem Docker e documentaç�
 
 Agentes: dev, revisor.
 
-### Fase 2: telas e armazenamento (`src/data/`, `src/ui/`)
+### Fase 2: telas e armazenamento (`src/data/`, `src/ui/`) (concluída)
 
 1. `armazenamento.ts`: salvar a cada mudança e validar ao ler. Dado inválido não derruba o app: a cópia vai para outra chave e a tela avisa.
 2. Aba **Em casa**: campo de nome com Enter, lista, editar e remover com desfazer.
@@ -72,10 +72,10 @@ Agentes: dev, revisor.
 4. "Nova compra", com confirmação dentro da página.
 
 **Aceite**
-- [ ] O fluxo de uso funciona do passo 1 ao 6, menos o 2
-- [ ] Recarregar a página não perde nada; armazenamento cheio ou bloqueado mostra aviso
-- [ ] Usável em 360 px de largura, toque de 44 px ou mais, tema claro e escuro
-- [ ] Um nome como `<img src=x onerror=alert(1)>` aparece como texto
+- [x] O fluxo de uso funciona do passo 1 ao 6, menos o 2
+- [x] Recarregar a página não perde nada; armazenamento cheio ou bloqueado mostra aviso
+- [x] Usável em 360 px de largura, toque de 44 px ou mais, tema claro e escuro
+- [x] Um nome como `<img src=x onerror=alert(1)>` aparece como texto
 
 Agentes: dev, revisor e seguranca.
 
@@ -87,7 +87,7 @@ Agentes: dev, revisor e seguranca.
 
 **Aceite**
 - [ ] A lista chega igual ao outro aparelho, com acentos
-- [ ] Conteúdo acima de 64 KB, malformado, de versão desconhecida ou com campos extras não altera a lista atual
+- [ ] Conteúdo acima de 64 KB, malformado ou de versão desconhecida não altera a lista atual; campos extras são descartados
 - [ ] Nada é importado sem confirmação
 - [ ] A lista não aparece em nenhuma requisição ao servidor
 

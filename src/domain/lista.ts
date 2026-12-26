@@ -33,9 +33,18 @@ export function listaVazia(): Lista {
   return { versao: 1, itens: [] };
 }
 
-/** Nome sem espaços nas pontas, ou null se ficar fora dos limites. */
+/** Limite do texto bruto, em unidades UTF-16: bem acima de um nome real, para nem processar o resto. */
+const BRUTO_MAX = 1000;
+
+/** Controle e formatação invisíveis, menos o ZWJ que une um emoji composto (só ele olha para trás). */
+const INVISIVEIS =
+  /(?!\u200D(?<=\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0F]*\u200D)(?=\p{Extended_Pictographic}))[\p{Cc}\p{Cf}]/gu;
+
+/** Nome em uma linha, sem invisíveis nem espaços sobrando, ou null se ficar fora dos limites. */
 export function normalizarNome(nome: string): string | null {
-  const limpo = nome.trim();
+  if (nome.length > BRUTO_MAX) return null;
+  // Quebras e tabulações viram espaço antes, senão sairiam junto com os controles e colariam palavras.
+  const limpo = nome.replace(/[\t\n\v\f\r\u0085]/g, ' ').replace(INVISIVEIS, '').replace(/\s+/g, ' ').trim();
   const tamanho = [...limpo].length;
   return tamanho >= NOME_MIN && tamanho <= NOME_MAX ? limpo : null;
 }
@@ -91,6 +100,33 @@ export function editarItem(lista: Lista, id: string, mudancas: Mudancas): Lista 
 export function removerItem(lista: Lista, id: string): Lista {
   const itens = lista.itens.filter((item) => item.id !== id);
   return itens.length === lista.itens.length ? lista : { ...lista, itens };
+}
+
+/** Um item removido e a posição que ele tinha na lista naquele momento. */
+export type Remocao = { item: Item; posicao: number };
+
+/**
+ * Desfaz remoções, dadas na ordem em que foram feitas, devolvendo cada item à posição que tinha.
+ * Se não couberem todos, voltam os removidos há mais tempo; `restantes` é o que ainda falta, com as
+ * posições ajustadas para uma próxima tentativa.
+ */
+export function restaurarItens(lista: Lista, remocoes: Remocao[]): { lista: Lista; restantes: Remocao[] } {
+  // Primeiro monta a lista com todos de volta, para as posições valerem, e depois tira os que não cabem.
+  let itens = [...lista.itens];
+  for (const { item, posicao } of [...remocoes].reverse()) {
+    if (!itens.some((outro) => outro.id === item.id)) itens.splice(posicao, 0, item);
+  }
+  const jaPresentes = new Set(lista.itens.map((item) => item.id));
+  const ausentes = remocoes.filter(({ item }) => !jaPresentes.has(item.id));
+  const sobra = ausentes.slice(Math.max(0, ITENS_MAX - lista.itens.length));
+
+  const restantes = sobra.map(({ item }) => {
+    const posicao = itens.findIndex((outro) => outro.id === item.id);
+    itens = itens.filter((outro) => outro.id !== item.id);
+    return { item, posicao };
+  });
+  const mudou = itens.length !== lista.itens.length;
+  return { lista: mudou ? { ...lista, itens } : lista, restantes };
 }
 
 export function porNoCarrinho(lista: Lista, id: string): Lista {

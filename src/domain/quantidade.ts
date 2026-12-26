@@ -14,7 +14,7 @@ export function quantidadeValida(quantidadeMil: number, unidade: Unidade): boole
 
 /** Em un só aceita inteiro; em kg aceita até 3 casas. Devolve milésimos, ou null se inválido. */
 export function lerQuantidade(texto: string, unidade: Unidade): number | null {
-  const formato = unidade === 'un' ? /^(\d+)$/ : /^(\d+)(?:[.,](\d{1,3}))?$/;
+  const formato = unidade === 'un' ? /^(\d+)$/ : /^(?=[.,]?\d)(\d*)(?:[.,](\d{0,3}))?$/;
   const partes = formato.exec(texto.trim());
   if (!partes) return null;
   const [, inteiro = '', fracao = ''] = partes;
@@ -22,9 +22,14 @@ export function lerQuantidade(texto: string, unidade: Unidade): number | null {
   return quantidadeValida(mil, unidade) ? mil : null;
 }
 
-/** "2 un", "1,25 kg". */
-export function formatarQuantidade(quantidadeMil: number, unidade: Unidade): string {
+/** "2", "1,25": para preencher o campo de edição; lerQuantidade aceita de volta. */
+export function quantidadeParaCampo(quantidadeMil: number): string {
   const inteiro = Math.floor(quantidadeMil / 1000);
   const fracao = String(quantidadeMil % 1000).padStart(3, '0').replace(/0+$/, '');
-  return `${inteiro}${fracao && `,${fracao}`} ${unidade}`;
+  return `${inteiro}${fracao && `,${fracao}`}`;
+}
+
+/** "2 un", "1,25 kg". */
+export function formatarQuantidade(quantidadeMil: number, unidade: Unidade): string {
+  return `${quantidadeParaCampo(quantidadeMil)} ${unidade}`;
 }
