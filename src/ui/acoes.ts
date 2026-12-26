@@ -13,4 +13,6 @@ export type Acoes = {
   focar(id: string): void;
   /** Mensagem para o leitor de tela. */
   anunciar(mensagem: string): void;
+  /** Avisa que um formulário abriu; chame o que ela devolve quando fechar. */
+  editando(): () => void;
 };

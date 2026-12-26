@@ -144,6 +144,21 @@ export function marcarNovaCompra(armazenamento: Armazenamento | null): void {
   if (armazenamento) gravar(armazenamento, CHAVE_COMPRA, String(lerCompra(armazenamento) + 1));
 }
 
+/** Coisas que só se faz uma vez por aparelho. */
+export type Marca = 'persistencia' | 'persistencia-app' | 'instalacao';
+
+export function lerMarca(armazenamento: Armazenamento | null, marca: Marca): boolean {
+  try {
+    return armazenamento?.getItem(`${CHAVE}:${marca}`) === 'sim';
+  } catch {
+    return false;
+  }
+}
+
+export function gravarMarca(armazenamento: Armazenamento | null, marca: Marca): void {
+  if (armazenamento) gravar(armazenamento, `${CHAVE}:${marca}`, 'sim');
+}
+
 function interpretar(texto: string): Lista | null {
   try {
     return validarLista(JSON.parse(texto));

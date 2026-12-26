@@ -13,9 +13,11 @@ O endereço é público, mas não há nada atrás dele. Quem abrir recebe o mesm
 | Invadir a VPS pelo app | Só arquivos estáticos; nenhum código nosso executa no servidor |
 | Falha no próprio nginx | Usuário comum, sem capabilities, `no-new-privileges`, disco só leitura, sem pasta do host nem `docker.sock` |
 | Acesso direto pelo IP da VPS | Nenhuma porta publicada; a única entrada é o túnel do Cloudflare |
-| Consumir os recursos da VPS | 64 MB, meia CPU, 50 processos, tempo limite de conexão e logs com rotação |
+| Consumir os recursos da VPS | 64 MB sem swap, meia CPU, 50 processos, tempo limite de conexão e logs com rotação |
+| Script injetado no caminho, pelo Cloudflare | `no-transform` nas respostas e a CSP |
 | Script injetado por nome de item ou link | Preact escapa o texto; CSP sem inline, `eval` ou origem externa |
 | Lista importada maliciosa | Limite de tamanho, validação e confirmação (Fase 3) |
+| Cópia offline guardar o que não deve | O service worker só guarda os arquivos do próprio build, conferidos por SHA-256 (no HTML, pelas tags de script e estilo); nada em tempo de execução, e a lista não passa por ele |
 | Dependência comprometida | Uma única dependência de runtime, lockfile, `--ignore-scripts`, imagens fixadas por digest |
 
 `tests/seguranca.test.ts` trava as principais garantias.

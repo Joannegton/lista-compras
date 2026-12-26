@@ -25,6 +25,7 @@ export function EditorMercado({ item, acoes, aoFechar, proximoId }: Props) {
   const campoPreco = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => campoPreco.current?.focus(), []);
+  useLayoutEffect(() => acoes.editando(), []);
 
   const quantidadeMil = lerQuantidade(quantidade, unidade);
   const semPreco = preco.trim() === '';

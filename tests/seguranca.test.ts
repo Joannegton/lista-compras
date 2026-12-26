@@ -37,6 +37,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 64m
+    memswap_limit: 64m
     cpus: 0.5
     pids_limit: 50
     logging:

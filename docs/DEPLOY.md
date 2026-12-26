@@ -26,6 +26,8 @@ networks:
     external: true
 ```
 
+Depois de editar, rode `docker compose up -d` na pasta do cloudflared e repita o `inspect`. Se o cloudflared foi criado com `docker run`, use `docker network connect backend <contêiner>`.
+
 Se a rede tiver outro nome (o Compose costuma criar `projeto_backend`; veja em `docker network ls`), informe-o no `compose.yaml` do app, com `name: projeto_backend` ao lado de `external: true`.
 
 ## 2. Subir e ligar ao túnel
@@ -51,8 +53,8 @@ Não tire o `127.0.0.1`: sem ele o Docker abre a porta para fora, por cima do uf
 ## 3. Ajustes no Cloudflare
 
 - Ative **Always Use HTTPS**: sem HTTPS o app não instala nem abre offline.
-- Deixe desligados neste hostname os recursos que injetam script na página (Rocket Loader, ofuscação de e-mail, Web Analytics automático). A CSP os bloqueia de propósito.
-- Opcional: o **Cloudflare Access** restringe quem abre o endereço, sem mudar o app. Não é necessário para proteger dados, porque não há nenhum no servidor.
+- Deixe desligados neste hostname os recursos que injetam script na página (Rocket Loader, ofuscação de e-mail, Web Analytics automático) ou recomprimem imagens (Polish), e não troque o `Cache-Control` por regra: com um arquivo alterado, a versão nova do app não instala. A CSP os bloqueia de propósito; o `no-transform` que o nginx envia é a segunda barreira.
+- Não ponha **Cloudflare Access** na frente deste app: com a sessão expirada o `sw.js` é bloqueado e o aparelho fica preso na versão antiga sem avisar.
 
 ## 4. Conferir
 
@@ -71,6 +73,7 @@ curl -X POST -o /dev/null -w '%{http_code}\n' https://SEU_SUBDOMINIO/   # 405
 ## Manutenção
 
 - **Atualizar o app:** `git pull` e `docker compose up -d --build`.
-- **Todo mês:** `npm audit` no seu computador, troca dos digests do `Dockerfile` pelos atuais (`docker buildx imagetools inspect nginxinc/nginx-unprivileged:stable-alpine`) e novo build.
-- **Voltar atrás:** `git checkout <commit anterior>` e suba de novo. As listas estão nos aparelhos e não são afetadas.
+- **Como a versão nova chega:** o aparelho a procura ao abrir o app e mostra "Versão nova disponível"; ela entra ao tocar em "Atualizar" ou depois de fechar todas as janelas do app (o que vale também se a versão antiga estiver com defeito). Não crie no Cloudflare regra de cache para a página nem para o `sw.js`.
+- **Todo mês:** `npm audit` no seu computador, troca dos digests do `Dockerfile` pelos atuais (`docker buildx imagetools inspect node:24-alpine` e `docker buildx imagetools inspect nginxinc/nginx-unprivileged:stable-alpine`) e novo build.
+- **Voltar atrás:** `git checkout <commit anterior>` e suba de novo. As listas estão nos aparelhos e não são afetadas. Nunca volte a uma versão sem `sw.js` (anterior à Fase 4): o service worker já instalado continuaria servindo a versão que está no aparelho.
 - **Backup:** não há dado no servidor.

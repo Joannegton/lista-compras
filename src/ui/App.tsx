@@ -13,12 +13,17 @@ import {
   type Remocao,
 } from '../domain/lista.ts';
 import type { Acoes } from './acoes.ts';
+import { useAtualizacao } from './atualizacao.ts';
+import { AvisoVersao } from './AvisoVersao.tsx';
 import { Desfazer } from './Desfazer.tsx';
+import { DicaInstalar } from './DicaInstalar.tsx';
 import { EmCasa } from './EmCasa.tsx';
 import { novoId } from './id.ts';
+import { useInstalacao } from './instalacao.ts';
 import { ERROS_CODIGO } from './mensagens.ts';
 import { NoMercado } from './NoMercado.tsx';
 import { NovaCompra } from './NovaCompra.tsx';
+import { pedirPersistencia } from './persistencia.ts';
 import { Previa } from './Previa.tsx';
 import { Total } from './Total.tsx';
 import { obterArmazenamento, useArmazem } from './useArmazem.ts';
@@ -50,6 +55,16 @@ export function App() {
   /** Lista que chegou e espera a decisão na prévia. */
   const [recebida, setRecebida] = useState<{ lista: Lista; aviso?: string } | null>(null);
   const [erroDoLink, setErroDoLink] = useState<string | null>(null);
+
+  const atualizar = useAtualizacao();
+  /** Quantos formulários estão abertos. */
+  const [editores, setEditores] = useState(0);
+  const instalacao = useInstalacao();
+  const temItens = lista.itens.length > 0;
+
+  useEffect(() => {
+    if (temItens) pedirPersistencia();
+  }, [temItens]);
 
   function mostrar(leitura: Leitura) {
     const falhou = 'erro' in leitura;
@@ -85,6 +100,10 @@ export function App() {
     mudar,
     focar: (id) => setFoco({ id }),
     anunciar: setAnuncio,
+    editando() {
+      setEditores((n) => n + 1);
+      return () => setEditores((n) => n - 1);
+    },
     receber: (lista) => mostrar({ lista }),
     remover(id) {
       const posicao = lista.itens.findIndex((item) => item.id === id);
@@ -286,8 +305,22 @@ export function App() {
         )}
         <Tela itens={lista.itens} acoes={acoes} />
         {lista.itens.length > 0 && <NovaCompra acoes={acoes} />}
+        {aba === 'casa' && instalacao && (
+          <DicaInstalar
+            instalacao={instalacao}
+            aoDispensar={() => {
+              instalacao.dispensar();
+              setFoco({ id: 'titulo' });
+            }}
+          />
+        )}
       </main>
       <div class="rodape">
+        {/* No rodapé para não empurrar a lista; some quando "Atualizar" descartaria algo em andamento. */}
+        {/* Sempre montado: leitores de tela só anunciam o que surge dentro de uma região que já existia. */}
+        <div role="status">
+          {atualizar && !recebida && !pendente && editores === 0 && <AvisoVersao atualizar={atualizar} />}
+        </div>
         {pendente && (
           <Desfazer
             marca={pendente}
