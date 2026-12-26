@@ -49,18 +49,18 @@ Cada fase é uma rodada dos agentes (fluxo no `CLAUDE.md`) e termina utilizável
 
 Repositório, agentes, build, testes de segurança, imagem Docker e documentação.
 
-### Fase 1: regras de cálculo (`src/domain/`)
+### Fase 1: regras de cálculo (`src/domain/`) (concluída)
 
 1. `dinheiro.ts`: ler "12,99", "12.99" e "12"; formatar "R$ 12,99".
 2. `quantidade.ts`: ler "2" e "1,250"; unidade `un` só aceita inteiro.
 3. `lista.ts`: adicionar, editar, remover, pôr e tirar do carrinho, resumo (total, itens sem preço, itens faltando), nova compra. Funções puras que devolvem uma lista nova.
 
 **Aceite**
-- [ ] 3 un × R$ 4,99 = R$ 14,97
-- [ ] 1,250 kg × R$ 39,90 = R$ 49,88 (49,875 arredondado)
-- [ ] R$ 0,10 + R$ 0,20 = R$ 0,30 exatos
-- [ ] Texto inválido, negativo, quantidade zero, preço acima de R$ 99.999,99 e quantidade acima de 9.999 são recusados
-- [ ] Item no carrinho sem preço fica fora do total e é contado no aviso
+- [x] 3 un × R$ 4,99 = R$ 14,97
+- [x] 1,250 kg × R$ 39,90 = R$ 49,88 (49,875 arredondado)
+- [x] R$ 0,10 + R$ 0,20 = R$ 0,30 exatos
+- [x] Texto inválido, negativo, quantidade zero, preço acima de R$ 99.999,99 e quantidade acima de 9.999 são recusados
+- [x] Item no carrinho sem preço fica fora do total e é contado no aviso
 
 Agentes: dev, revisor.
 

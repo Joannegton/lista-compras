@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ITENS_MAX,
+  NOME_MAX,
+  adicionarItem,
+  editarItem,
+  listaVazia,
+  normalizarNome,
+  novaCompra,
+  porNoCarrinho,
+  removerItem,
+  resumirLista,
+  tirarDoCarrinho,
+  type Lista,
+} from '../src/domain/lista.ts';
+
+/** Congela a lista para qualquer mutação virar erro. */
+function congelar(lista: Lista): Lista {
+  lista.itens.forEach((item) => Object.freeze(item));
+  Object.freeze(lista.itens);
+  return Object.freeze(lista);
+}
+
+const base = () =>
+  congelar(
+    adicionarItem(adicionarItem(listaVazia(), { id: 'a', nome: 'arroz' }), {
+      id: 'b',
+      nome: 'carne',
+      unidade: 'kg',
+      quantidadeMil: 1250,
+    }),
+  );
+
+describe('adicionarItem', () => {
+  it('usa 1 un, sem preço e fora do carrinho, sem alterar a lista original', () => {
+    const vazia = congelar(listaVazia());
+    const lista = adicionarItem(vazia, { id: 'a', nome: '  arroz  ' });
+    expect(lista).toEqual({
+      versao: 1,
+      itens: [
+        { id: 'a', nome: 'arroz', unidade: 'un', quantidadeMil: 1000, precoCentavos: null, noCarrinho: false },
+      ],
+    });
+    expect(vazia.itens).toHaveLength(0);
+  });
+
+  it.each([
+    { id: 'c', nome: '   ' },
+    { id: 'c', nome: 'x'.repeat(NOME_MAX + 1) },
+    { id: 'c', nome: 'leite', quantidadeMil: 0 },
+    { id: 'c', nome: 'leite', quantidadeMil: 1500 },
+    { id: 'a', nome: 'id repetido' },
+    { id: '', nome: 'sem id' },
+  ])('devolve a lista inalterada para %o', (novo) => {
+    const lista = base();
+    expect(adicionarItem(lista, novo)).toBe(lista);
+  });
+
+  it(`para em ${ITENS_MAX} itens`, () => {
+    let lista = listaVazia();
+    for (let i = 0; i < ITENS_MAX; i++) lista = adicionarItem(lista, { id: `${i}`, nome: 'item' });
+    expect(lista.itens).toHaveLength(ITENS_MAX);
+    expect(adicionarItem(lista, { id: 'extra', nome: 'item' })).toBe(lista);
+  });
+});
+
+describe('normalizarNome', () => {
+  it('apara e limita de 1 a 60 caracteres', () => {
+    expect(normalizarNome(` ${'x'.repeat(60)} `)).toBe('x'.repeat(60));
+    expect(normalizarNome('🍎'.repeat(60))).toBe('🍎'.repeat(60));
+    expect(normalizarNome('x'.repeat(61))).toBeNull();
+    expect(normalizarNome('')).toBeNull();
+  });
+});
+
+describe('editarItem', () => {
+  it('muda só o item pedido', () => {
+    const lista = base();
+    const nova = editarItem(lista, 'a', { nome: ' arroz integral ', quantidadeMil: 2000, precoCentavos: 899 });
+    expect(nova.itens[0]).toMatchObject({ nome: 'arroz integral', quantidadeMil: 2000, precoCentavos: 899 });
+    expect(nova.itens[1]).toBe(lista.itens[1]);
+  });
+
+  it('permite apagar o preço', () => {
+    const comPreco = editarItem(base(), 'a', { precoCentavos: 500 });
+    expect(editarItem(comPreco, 'a', { precoCentavos: null }).itens[0]?.precoCentavos).toBeNull();
+  });
+
+  it.each([
+    { nome: ' ' },
+    { quantidadeMil: 0 },
+    { quantidadeMil: 1500 },
+    { quantidadeMil: 10_000_000 },
+    { precoCentavos: -1 },
+    { precoCentavos: 10_000_000 },
+    { precoCentavos: 1.5 },
+    { nome: 'válido', precoCentavos: -1 },
+  ])('não aplica nada quando algo é inválido: %o', (mudancas) => {
+    const lista = base();
+    expect(editarItem(lista, 'a', mudancas)).toBe(lista);
+  });
+
+  it('ignora id inexistente', () => {
+    const lista = base();
+    expect(editarItem(lista, 'z', { nome: 'x' })).toBe(lista);
+  });
+
+  it('kg para un com fração volta a 1 un', () => {
+    expect(editarItem(base(), 'b', { unidade: 'un' }).itens[1]).toMatchObject({ unidade: 'un', quantidadeMil: 1000 });
+  });
+
+  it('kg para un com quantidade inteira mantém a quantidade', () => {
+    const inteiro = editarItem(base(), 'b', { quantidadeMil: 3000 });
+    expect(editarItem(inteiro, 'b', { unidade: 'un' }).itens[1]?.quantidadeMil).toBe(3000);
+  });
+
+  it('recusa quantidade fracionada informada junto com un', () => {
+    const lista = base();
+    expect(editarItem(lista, 'b', { unidade: 'un', quantidadeMil: 1250 })).toBe(lista);
+  });
+
+  it('trocar a unidade apaga o preço, que era por outra unidade', () => {
+    const comPreco = editarItem(base(), 'b', { precoCentavos: 3990 });
+    expect(editarItem(comPreco, 'b', { unidade: 'un' }).itens[1]?.precoCentavos).toBeNull();
+    expect(editarItem(comPreco, 'b', { unidade: 'un', precoCentavos: 700 }).itens[1]?.precoCentavos).toBe(700);
+    expect(editarItem(comPreco, 'b', { unidade: 'kg' }).itens[1]?.precoCentavos).toBe(3990);
+  });
+});
+
+describe('remover e carrinho', () => {
+  it('remove o item sem alterar o original', () => {
+    const lista = base();
+    expect(removerItem(lista, 'a').itens.map((i) => i.id)).toEqual(['b']);
+    expect(lista.itens).toHaveLength(2);
+  });
+
+  it('põe e tira do carrinho', () => {
+    const com = congelar(porNoCarrinho(base(), 'a'));
+    expect(com.itens[0]?.noCarrinho).toBe(true);
+    expect(tirarDoCarrinho(com, 'a').itens[0]?.noCarrinho).toBe(false);
+  });
+
+  it('ignora id inexistente', () => {
+    const lista = base();
+    expect(removerItem(lista, 'z')).toBe(lista);
+    expect(porNoCarrinho(lista, 'z')).toBe(lista);
+    expect(tirarDoCarrinho(lista, 'z')).toBe(lista);
+  });
+});
+
+describe('resumirLista', () => {
+  it('lista vazia', () => {
+    expect(resumirLista(listaVazia())).toEqual({ totalCentavos: 0, semPreco: 0, faltando: 0 });
+  });
+
+  it('R$ 0,10 + R$ 0,20 = R$ 0,30 exatos', () => {
+    let lista = base();
+    lista = porNoCarrinho(editarItem(lista, 'a', { precoCentavos: 10 }), 'a');
+    lista = porNoCarrinho(editarItem(lista, 'b', { precoCentavos: 20, quantidadeMil: 1000 }), 'b');
+    expect(resumirLista(lista).totalCentavos).toBe(30);
+  });
+
+  it('soma subtotais já arredondados', () => {
+    let lista = base();
+    for (const id of ['a', 'b']) {
+      lista = editarItem(lista, id, { unidade: 'kg', quantidadeMil: 500, precoCentavos: 1 });
+      lista = porNoCarrinho(lista, id);
+    }
+    expect(resumirLista(lista).totalCentavos).toBe(2);
+  });
+
+  it('item no carrinho sem preço fica fora do total e é contado no aviso', () => {
+    let lista = porNoCarrinho(base(), 'a');
+    expect(resumirLista(lista)).toEqual({ totalCentavos: 0, semPreco: 1, faltando: 1 });
+    lista = editarItem(lista, 'b', { precoCentavos: 3990 });
+    expect(resumirLista(lista)).toEqual({ totalCentavos: 0, semPreco: 1, faltando: 1 });
+    lista = porNoCarrinho(lista, 'b');
+    expect(resumirLista(lista)).toEqual({ totalCentavos: 4988, semPreco: 1, faltando: 0 });
+  });
+});
+
+describe('novaCompra', () => {
+  const usada = () => congelar(porNoCarrinho(editarItem(base(), 'b', { precoCentavos: 3990 }), 'b'));
+
+  it('mantém nomes, unidades e quantidades, limpando preço e marcação', () => {
+    expect(novaCompra(usada(), 'manter')).toEqual(base());
+  });
+
+  it('começa do zero', () => {
+    expect(novaCompra(usada(), 'zerar')).toEqual(listaVazia());
+  });
+});
