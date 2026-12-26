@@ -157,3 +157,12 @@ test('remover pelo editor e desfazer devolve o item fechado e com foco', async (
     await expect(item(page, 'sal')).toBeFocused();
   }
 });
+
+test('sem nada a mostrar, o rodapé não ocupa espaço mas continua no leitor de tela', async ({ page }) => {
+  await page.goto('/');
+  const rodape = page.locator('.rodape');
+  await expect(rodape.locator('[role=status]')).toBeAttached();
+  expect(await rodape.evaluate((e) => [e.getBoundingClientRect().height, getComputedStyle(e).display])).toEqual([0, 'block']);
+  await aba(page, 'No mercado').click();
+  expect(await rodape.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(40);
+});

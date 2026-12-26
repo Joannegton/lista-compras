@@ -53,7 +53,7 @@ Não tire o `127.0.0.1`: sem ele o Docker abre a porta para fora, por cima do uf
 ## 3. Ajustes no Cloudflare
 
 - Ative **Always Use HTTPS**: sem HTTPS o app não instala nem abre offline.
-- Deixe desligados neste hostname os recursos que injetam script na página (Rocket Loader, ofuscação de e-mail, Web Analytics automático) ou recomprimem imagens (Polish), e não troque o `Cache-Control` por regra: com um arquivo alterado, a versão nova do app não instala. A CSP os bloqueia de propósito; o `no-transform` que o nginx envia é a segunda barreira.
+- Deixe desligados neste hostname os recursos que injetam script na página (Rocket Loader, ofuscação de e-mail, Web Analytics automático) ou recomprimem imagens (Polish), e não troque o `Cache-Control` por regra: com um arquivo alterado, a versão nova do app não instala. O `no-transform` que o nginx envia pede ao Cloudflare que não mexa no conteúdo, mas não conte só com ele: a CSP barra script de outro domínio, não os que o Cloudflare serve pelo seu próprio endereço nem a recompressão de imagem.
 - Não ponha **Cloudflare Access** na frente deste app: com a sessão expirada o `sw.js` é bloqueado e o aparelho fica preso na versão antiga sem avisar.
 
 ## 4. Conferir
