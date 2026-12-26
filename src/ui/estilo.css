@@ -107,7 +107,8 @@ main {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   font-size: 1rem;
   min-height: 2.75rem;
@@ -134,7 +135,8 @@ button.perigo {
   color: var(--perigo);
 }
 
-input[type='text'] {
+input[type='text'],
+textarea {
   width: 100%;
   min-width: 0;
   padding: 0.5rem 0.75rem;
@@ -143,7 +145,12 @@ input[type='text'] {
   color: var(--texto);
 }
 
-input[aria-invalid='true'] {
+textarea {
+  resize: vertical;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border: 2px solid var(--perigo);
 }
 
@@ -320,6 +327,46 @@ ul {
 .nova-compra,
 main > .editor {
   margin-top: 1.5rem;
+}
+
+main > .previa {
+  margin: 0 0 0.75rem;
+}
+
+.envio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.envio > .painel {
+  flex-basis: 100%;
+}
+
+.confirmacao {
+  font-weight: 700;
+}
+
+.confirmacao:empty {
+  /* A região continua anunciando; só não ocupa a linha do intervalo. */
+  margin-bottom: -0.75rem;
+}
+
+.nomes .detalhe {
+  display: block;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.nomes {
+  align-content: start;
+  max-height: 12rem;
+  overflow-y: auto;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.6rem;
 }
 
 .aviso {

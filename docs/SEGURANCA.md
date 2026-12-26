@@ -25,6 +25,7 @@ O endereço é público, mas não há nada atrás dele. Quem abrir recebe o mesm
 - **O resto da VPS.** SSH, firewall, atualizações e outros serviços são responsabilidade de quem a administra. O mínimo está em `docs/DEPLOY.md`.
 - **A rede `backend` é compartilhada.** Se o nginx fosse comprometido, ele poderia tentar conexões com os outros contêineres dessa rede, como um banco. Por isso eles precisam ter senha própria. Uma rede só para o app e o `cloudflared` eliminaria esse caminho.
 - **Ataque de negação de serviço em volume.** O Cloudflare absorve boa parte e os limites protegem os outros serviços da máquina, mas o site pode cair.
-- **A conta do Cloudflare.** Quem a controla controla o que o domínio entrega: use verificação em duas etapas. O Cloudflare também vê os acessos (não a lista, que nunca sai do aparelho).
+- **A conta do Cloudflare.** Quem a controla controla o que o domínio entrega: use verificação em duas etapas. O Cloudflare também vê os acessos, mas não a lista: ela só sai do aparelho quando a pessoa a envia, e a parte depois do `#` não vai ao servidor.
 - **Quem usa o aparelho desbloqueado** vê a lista: ela não é cifrada.
+- **Histórico do navegador.** O app tira a lista da barra de endereço, mas o link pode ficar no histórico (e na sincronização do histórico) de quem o abre. O código colado em "Receber lista" não deixa esse rastro.
 - Digest fixo não se atualiza sozinho: veja "Manutenção" em `docs/DEPLOY.md`.

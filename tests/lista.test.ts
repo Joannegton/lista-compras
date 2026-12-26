@@ -3,7 +3,9 @@ import {
   ITENS_MAX,
   NOME_MAX,
   adicionarItem,
+  comIdsNovos,
   editarItem,
+  juntarListas,
   listaVazia,
   normalizarNome,
   novaCompra,
@@ -95,6 +97,23 @@ describe('normalizarNome: invisíveis e espaços', () => {
 
   it('conta o tamanho depois de limpar', () => {
     expect(normalizarNome(`${'x'.repeat(60)}\u200B`)).toBe('x'.repeat(60));
+  });
+});
+
+describe('normalizarNome: precisa de algo que se veja', () => {
+  it.each(['\u3164', '\u2800', '\uFFA0', '\u034F', '\uFE0F', '\u{E0100}', '\u3164 \u2800\uFE0F', '\u0301'])(
+    '%j é inválido',
+    (entrada) => {
+      expect(normalizarNome(entrada)).toBeNull();
+    },
+  );
+
+  it.each(['\uD800', 'arroz\uDC00', '\uDFFF\uD800'])('surrogate solto em %j é recusado', (entrada) => {
+    expect(normalizarNome(entrada)).toBeNull();
+  });
+
+  it.each(['❤️', '1️⃣', '👨‍👩‍👧', '👍🏽', '🇧🇷', 'é', 'नमक', '.'])('%j continua valendo', (entrada) => {
+    expect(normalizarNome(entrada)).toBe(entrada);
   });
 });
 
@@ -288,5 +307,49 @@ describe('novaCompra', () => {
 
   it('começa do zero', () => {
     expect(novaCompra(usada(), 'zerar')).toEqual(listaVazia());
+  });
+});
+
+describe('receber uma lista', () => {
+  const de = (...nomes: string[]): Lista => ({
+    versao: 1,
+    itens: nomes.map((nome, i) => ({
+      id: `${i}`,
+      nome,
+      unidade: 'un',
+      quantidadeMil: 1000,
+      precoCentavos: null,
+      noCarrinho: false,
+    })),
+  });
+  const gerador = () => {
+    let n = 0;
+    return () => `novo-${n++}`;
+  };
+
+  it('juntar mantém os atuais e traz dos que faltam só nome, unidade e quantidade', () => {
+    const atual = de('Feijão', 'sal');
+    const recebida = de('FEIJAO', 'Sál', 'café');
+    recebida.itens[2] = { ...recebida.itens[2]!, unidade: 'kg', quantidadeMil: 250, precoCentavos: 500, noCarrinho: true };
+
+    const junta = juntarListas(atual, recebida, gerador())!;
+    expect(junta.itens.slice(0, 2)).toEqual(atual.itens);
+    expect(junta.itens[2]).toEqual({ ...recebida.itens[2], id: 'novo-0', precoCentavos: null, noCarrinho: false });
+    expect(junta.itens).toHaveLength(3);
+  });
+
+  it('juntar sem nada novo devolve a própria lista', () => {
+    const atual = de('sal');
+    expect(juntarListas(atual, de('Sal'), gerador())).toBe(atual);
+  });
+
+  it('juntar aceita exatamente 300 e recusa 301', () => {
+    const atual = de(...Array.from({ length: ITENS_MAX - 1 }, (_, i) => `item ${i}`));
+    expect(juntarListas(atual, de('um'), gerador())!.itens).toHaveLength(ITENS_MAX);
+    expect(juntarListas(atual, de('um', 'dois'), gerador())).toBeNull();
+  });
+
+  it('substituir troca todos os ids recebidos', () => {
+    expect(comIdsNovos(de('a', 'b'), gerador()).itens.map((i) => i.id)).toEqual(['novo-0', 'novo-1']);
   });
 });

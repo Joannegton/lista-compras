@@ -1,3 +1,4 @@
+import type { ErroCodigo } from '../data/compartilhar.ts';
 import { NOME_MAX } from '../domain/lista.ts';
 import type { Unidade } from '../domain/quantidade.ts';
 
@@ -10,3 +11,10 @@ export function erroDeQuantidade(unidade: Unidade): string {
 }
 
 export const ERRO_PRECO = 'Preço inválido. Use algo como 4,99 (até 99999,99).';
+
+export const ERROS_CODIGO: Record<ErroCodigo, string> = {
+  incompleto: 'O link ou código está incompleto. Copie tudo e tente de novo.',
+  versao: 'Essa lista veio de uma versão mais nova do app. Recarregue a página e tente de novo.',
+  grande: 'Texto grande demais para ser uma lista.',
+  'nao-e-lista': 'Isso não é uma lista deste app.',
+};

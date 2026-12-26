@@ -4,6 +4,8 @@ import { formatarQuantidade } from '../domain/quantidade.ts';
 import type { Acoes } from './acoes.ts';
 import { AdicionarItem } from './AdicionarItem.tsx';
 import { EditorCasa } from './EditorCasa.tsx';
+import { Enviar } from './Enviar.tsx';
+import { Receber } from './Receber.tsx';
 
 export function EmCasa({ itens, acoes }: { itens: Item[]; acoes: Acoes }) {
   const [editando, setEditando] = useState<string | null>(null);
@@ -36,6 +38,10 @@ export function EmCasa({ itens, acoes }: { itens: Item[]; acoes: Acoes }) {
           ))}
         </ul>
       </section>
+      <div class="envio">
+        {itens.length > 0 && <Enviar itens={itens} acoes={acoes} />}
+        <Receber acoes={acoes} />
+      </div>
     </>
   );
 }

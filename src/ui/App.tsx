@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { lerCodigo, temCodigo, type Leitura } from '../data/compartilhar.ts';
 import { lerAba, lerCompra, marcarNovaCompra, salvarAba, type Aba } from '../data/armazenamento.ts';
 import {
+  comIdsNovos,
+  juntarListas,
   novaCompra,
   removerItem,
   restaurarItens,
@@ -12,8 +15,11 @@ import {
 import type { Acoes } from './acoes.ts';
 import { Desfazer } from './Desfazer.tsx';
 import { EmCasa } from './EmCasa.tsx';
+import { novoId } from './id.ts';
+import { ERROS_CODIGO } from './mensagens.ts';
 import { NoMercado } from './NoMercado.tsx';
 import { NovaCompra } from './NovaCompra.tsx';
+import { Previa } from './Previa.tsx';
 import { Total } from './Total.tsx';
 import { obterArmazenamento, useArmazem } from './useArmazem.ts';
 
@@ -26,7 +32,8 @@ const ABAS: [Aba, string][] = [
 type Pendente =
   /** Remoções na ordem em que foram feitas; `compra` é o número da compra em que aconteceram. */
   | { tipo: 'remocao'; removidos: Remocao[]; compra: number; cheia?: boolean }
-  | { tipo: 'nova'; antes: Lista; depois: Lista };
+  /** A lista inteira mudou (nova compra ou lista recebida): desfazer volta para `antes`. */
+  | { tipo: 'troca'; antes: Lista; depois: Lista; mensagem: string; desfeito: string };
 
 const mesmaLista = (a: Lista, b: Lista) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -40,6 +47,30 @@ export function App() {
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [foco, setFoco] = useState<{ id: string } | null>(null);
   const [anuncio, setAnuncio] = useState('');
+  /** Lista que chegou e espera a decisão na prévia. */
+  const [recebida, setRecebida] = useState<{ lista: Lista; aviso?: string } | null>(null);
+  const [erroDoLink, setErroDoLink] = useState<string | null>(null);
+
+  function mostrar(leitura: Leitura) {
+    const falhou = 'erro' in leitura;
+    setRecebida(falhou ? null : { lista: leitura.lista });
+    setErroDoLink(falhou ? ERROS_CODIGO[leitura.erro] : null);
+    setFoco({ id: falhou ? 'erro-link' : 'previa' });
+  }
+
+  // Lista que veio no endereço. Sai da barra antes de ser lida, para não ser reaberta ao recarregar
+  // nem copiada dali. O histórico do navegador ainda pode guardar o endereço com o qual a página abriu.
+  useLayoutEffect(() => {
+    function lerEndereco() {
+      const fragmento = location.hash;
+      if (!temCodigo(fragmento)) return;
+      history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+      mostrar(lerCodigo(fragmento));
+    }
+    lerEndereco();
+    window.addEventListener('hashchange', lerEndereco);
+    return () => window.removeEventListener('hashchange', lerEndereco);
+  }, []);
 
   useLayoutEffect(() => {
     if (foco) document.getElementById(foco.id)?.focus();
@@ -47,13 +78,14 @@ export function App() {
 
   // Qualquer mudança posterior encerra o desfazer da nova compra, para ele não apagá-la.
   useEffect(() => {
-    if (pendente?.tipo === 'nova' && !mesmaLista(lista, pendente.depois)) setPendente(null);
+    if (pendente?.tipo === 'troca' && !mesmaLista(lista, pendente.depois)) setPendente(null);
   }, [lista, pendente]);
 
   const acoes: Acoes = {
     mudar,
     focar: (id) => setFoco({ id }),
     anunciar: setAnuncio,
+    receber: (lista) => mostrar({ lista }),
     remover(id) {
       const posicao = lista.itens.findIndex((item) => item.id === id);
       const item = lista.itens[posicao];
@@ -74,11 +106,66 @@ export function App() {
         antes = atual;
         return novaCompra(atual, modo);
       });
-      setPendente({ tipo: 'nova', antes, depois });
-      setAnuncio(modo === 'manter' ? 'Nova compra: nomes mantidos.' : 'Nova compra: lista vazia.');
-      setFoco({ id: 'desfazer' });
+      const anuncio = modo === 'manter' ? 'Nova compra: nomes mantidos.' : 'Nova compra: lista vazia.';
+      trocar({ antes, depois, mensagem: 'Nova compra iniciada.', desfeito: 'Compra anterior de volta.' }, anuncio);
     },
   };
+
+  function trocar(troca: Omit<Extract<Pendente, { tipo: 'troca' }>, 'tipo'>, anuncio = troca.mensagem) {
+    setPendente({ tipo: 'troca', ...troca });
+    setAnuncio(anuncio);
+    setFoco({ id: 'desfazer' });
+  }
+
+  function fecharPrevia() {
+    setRecebida(null);
+    setFoco({ id: 'titulo' });
+  }
+
+  function substituir(chegou: Lista) {
+    let antes = lista;
+    // Como na nova compra: um item removido em outra aba não volta com o preço da lista anterior.
+    marcarNovaCompra(obterArmazenamento());
+    const depois = mudar((atual) => {
+      antes = atual;
+      return comIdsNovos(chegou, novoId);
+    });
+    setRecebida(null);
+    const mensagem = antes.itens.length === 0 ? 'Lista recebida.' : 'Lista substituída.';
+    trocar({ antes, depois, mensagem, desfeito: 'Lista anterior de volta.' });
+  }
+
+  function juntar(chegou: Lista) {
+    let antes = lista;
+    let cabe = true;
+    const depois = mudar((atual) => {
+      antes = atual;
+      const junta = juntarListas(atual, chegou, novoId);
+      cabe = junta !== null;
+      return junta ?? atual;
+    });
+    if (depois === antes) {
+      const nada =
+        chegou.itens.length === 1
+          ? 'o item recebido já está na sua lista.'
+          : `os ${chegou.itens.length} itens recebidos já estão na sua lista.`;
+      const aviso = cabe
+        ? `Nada a juntar: ${nada}`
+        : 'Juntar passaria de 300 itens. Remova alguns dos seus ou use Substituir.';
+      return setRecebida({ lista: chegou, aviso });
+    }
+    setRecebida(null);
+    const novos = depois.itens.length - antes.itens.length;
+    const ignorados = chegou.itens.length - novos;
+    const mensagem = [
+      novos === 1 ? '1 item acrescentado.' : `${novos} itens acrescentados.`,
+      ignorados === 1 && '1 já estava na lista e foi ignorado.',
+      ignorados > 1 && `${ignorados} já estavam na lista e foram ignorados.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    trocar({ antes, depois, mensagem, desfeito: 'Lista anterior de volta.' });
+  }
 
   function abrir(nova: Aba) {
     setAba(nova);
@@ -88,11 +175,11 @@ export function App() {
   function desfazer() {
     if (!pendente) return;
 
-    if (pendente.tipo === 'nova') {
-      const { antes, depois } = pendente;
+    if (pendente.tipo === 'troca') {
+      const { antes, depois, desfeito } = pendente;
       const resultado = mudar((atual) => (mesmaLista(atual, depois) ? antes : atual));
       setPendente(null);
-      setAnuncio(mesmaLista(resultado, antes) ? 'Compra anterior de volta.' : 'A lista mudou; nada foi desfeito.');
+      setAnuncio(mesmaLista(resultado, antes) ? desfeito : 'A lista mudou; nada foi desfeito.');
       setFoco({ id: 'titulo' });
       return;
     }
@@ -173,6 +260,30 @@ export function App() {
             </div>
           )}
         </div>
+        {erroDoLink && (
+          <div class="aviso" id="erro-link" tabIndex={-1} role="alert">
+            <p>{erroDoLink}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setErroDoLink(null);
+                setFoco({ id: 'titulo' });
+              }}
+            >
+              Entendi
+            </button>
+          </div>
+        )}
+        {recebida && (
+          <Previa
+            recebida={recebida.lista}
+            vazia={lista.itens.length === 0}
+            aviso={recebida.aviso}
+            aoJuntar={() => juntar(recebida.lista)}
+            aoSubstituir={() => substituir(recebida.lista)}
+            aoCancelar={fecharPrevia}
+          />
+        )}
         <Tela itens={lista.itens} acoes={acoes} />
         {lista.itens.length > 0 && <NovaCompra acoes={acoes} />}
       </main>
@@ -180,7 +291,7 @@ export function App() {
         {pendente && (
           <Desfazer
             marca={pendente}
-            mensagem={pendente.tipo === 'nova' ? 'Nova compra iniciada.' : contar(pendente.removidos)}
+            mensagem={pendente.tipo === 'troca' ? pendente.mensagem : contar(pendente.removidos)}
             erro={
               pendente.tipo === 'remocao' && pendente.cheia
                 ? 'A lista está cheia (300 itens). Remova algum para desfazer o resto.'
