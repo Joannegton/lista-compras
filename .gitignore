@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env*
+compose.override.yaml
+*.local
+.claude/settings.local.json
+.claude/worktrees/
