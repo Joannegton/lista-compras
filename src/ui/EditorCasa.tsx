@@ -16,6 +16,7 @@ export function EditorCasa({ item, acoes, aoFechar }: Props) {
   const campoNome = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => campoNome.current?.focus(), []);
+  useLayoutEffect(() => acoes.editando(), []);
 
   function fechar() {
     aoFechar();

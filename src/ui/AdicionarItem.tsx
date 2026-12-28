@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ITENS_MAX, adicionarItem, normalizarNome, type Item } from '../domain/lista.ts';
 import type { Acoes } from './acoes.ts';
 import { Campo } from './Campo.tsx';
@@ -13,6 +13,8 @@ export function AdicionarItem({ rotulo, itens, acoes, aoAdicionar }: Props) {
   const [repetido, setRepetido] = useState<string>();
   const campo = useRef<HTMLInputElement>(null);
   const adicionadoEm = useRef(-Infinity);
+  const digitando = texto.trim() !== '';
+  useLayoutEffect(() => (digitando ? acoes.editando() : undefined), [digitando]);
 
   function enviar(evento: Event) {
     evento.preventDefault();

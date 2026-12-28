@@ -31,6 +31,7 @@ Ao chamar um agente, diga a fase e os arquivos. Ao revisor e ao seguranca, não 
 - `src/domain/`: regras puras (dinheiro, quantidade, lista). Sem DOM, sem armazenamento, sem relógio.
 - `src/data/`: salvar, ler, exportar e importar. Usa `domain`.
 - `src/ui/`: telas Preact. Ninguém importa `ui`.
+- `src/sw/`: service worker (cache dos arquivos do app e atualização). Não importa `ui`.
 
 ## Regras invioláveis
 

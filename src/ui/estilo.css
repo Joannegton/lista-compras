@@ -381,6 +381,30 @@ main > .previa {
   margin: 0 0 0.5rem;
 }
 
+.versao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.versao button {
+  flex: none;
+}
+
+.instalar {
+  margin-top: 1.5rem;
+  color: var(--suave);
+  font-size: 0.875rem;
+}
+
+.instalar p {
+  margin: 0 0 0.5rem;
+}
+
 .rodape {
   position: sticky;
   bottom: 0;

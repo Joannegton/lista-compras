@@ -6,6 +6,8 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.json vite.config.ts index.html ./
 COPY public ./public
 COPY src ./src
+# Entra na versão do service worker: mudar a CSP publica uma versão nova.
+COPY deploy/nginx.conf ./deploy/
 RUN npx vite build
 
 # Estágio 2: nginx servindo arquivos estáticos, como usuário comum (101).

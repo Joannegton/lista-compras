@@ -93,21 +93,21 @@ Agentes: dev, revisor e seguranca.
 
 Agentes: dev, revisor e seguranca.
 
-### Fase 4: instalar e usar sem internet
+### Fase 4: instalar e usar sem internet (concluída)
 
 1. Manifesto, ícones (com PNG para iPhone) e service worker só com os arquivos do app.
 2. Pedir armazenamento persistente (`navigator.storage.persist()`).
 3. Aviso de versão nova, sem recarregar no meio de uma digitação.
 
 **Aceite**
-- [ ] Depois da primeira visita, abre em modo avião com a lista
-- [ ] Uma versão publicada substitui a antiga e apaga o cache dela
+- [x] Depois da primeira visita, abre em modo avião com a lista
+- [x] Uma versão publicada substitui a antiga e apaga o cache dela
 
 Agentes: dev, revisor e seguranca.
 
 ### Fase 5: publicar
 
-1. Revisão completa do agente seguranca.
+1. Revisão completa do agente seguranca. (feita em 26/12/2026, sem achado pendente que impeça publicar)
 2. Seguir `docs/DEPLOY.md`.
 
 **Aceite**

@@ -10,6 +10,7 @@ export function Receber({ acoes }: { acoes: Acoes }) {
   const campo = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => campo.current?.focus(), [aberto]);
+  useLayoutEffect(() => (aberto ? acoes.editando() : undefined), [aberto]);
 
   function abrir(sim: boolean) {
     setAberto(sim);
