@@ -2,7 +2,7 @@
 
 Monte a lista em casa; no mercado, informe quantidade e preço e veja o total antes do caixa. Sem login e sem backend: a lista fica no seu aparelho.
 
-**Estado:** Fase 0 concluída. O app ainda é um esqueleto; as telas entram nas próximas fases de [`docs/PLANO.md`](docs/PLANO.md).
+**Estado:** veja as fases concluídas em [`docs/PLANO.md`](docs/PLANO.md).
 
 ## Rodar
 
