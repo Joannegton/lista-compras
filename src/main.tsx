@@ -1,5 +1,8 @@
 import { render } from 'preact';
 import { App } from './ui/App.tsx';
 import './ui/estilo.css';
+import { protegerToques } from './ui/toques.ts';
 
-render(<App />, document.getElementById('app')!);
+const raiz = document.getElementById('app')!;
+protegerToques(raiz);
+render(<App />, raiz);

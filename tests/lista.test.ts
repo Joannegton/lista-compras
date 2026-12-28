@@ -9,6 +9,7 @@ import {
   novaCompra,
   porNoCarrinho,
   removerItem,
+  restaurarItens,
   resumirLista,
   tirarDoCarrinho,
   type Lista,
@@ -73,7 +74,99 @@ describe('normalizarNome', () => {
   });
 });
 
+describe('normalizarNome: invisíveis e espaços', () => {
+  it.each([
+    ['arroz\n\tintegral', 'arroz integral'],
+    ['  leite    em   pó  ', 'leite em pó'],
+    ['ca\u200Bfé\u0000', 'café'],
+    ['\u202Eoãp\u202C', 'oãp'],
+    ['\uFEFFsal\u00AD', 'sal'],
+    ['a\u200Db', 'ab'],
+    ['👩‍🍳 touca', '👩‍🍳 touca'],
+    ['👨🏽‍🌾 e 🏳️‍🌈', '👨🏽‍🌾 e 🏳️‍🌈'],
+    ['🍎\u200D', '🍎'],
+  ])('%j vira %j', (entrada, esperado) => {
+    expect(normalizarNome(entrada)).toBe(esperado);
+  });
+
+  it.each(['\u200B', '\u200D\u200D', '\n\t ', '\u0007'])('%j fica vazio e é inválido', (entrada) => {
+    expect(normalizarNome(entrada)).toBeNull();
+  });
+
+  it('conta o tamanho depois de limpar', () => {
+    expect(normalizarNome(`${'x'.repeat(60)}\u200B`)).toBe('x'.repeat(60));
+  });
+});
+
+describe('normalizarNome: texto enorme', () => {
+  it.each(['\uFE0F', '\u{1F3FD}'])('recusa %j repetido sem travar', (caractere) => {
+    const inicio = performance.now();
+    expect(normalizarNome(caractere.repeat(21_000))).toBeNull();
+    expect(performance.now() - inicio).toBeLessThan(200);
+  });
+
+  it('recusa texto bruto acima de 1000 unidades, mesmo que limpo coubesse', () => {
+    expect(normalizarNome(`a${'\u200B'.repeat(999)}`)).toBe('a');
+    expect(normalizarNome(`a${'\u200B'.repeat(1000)}`)).toBeNull();
+  });
+});
+
+describe('restaurarItens', () => {
+  const cheia = (quantos: number) => {
+    let lista = listaVazia();
+    for (let i = 0; i < quantos; i++) lista = adicionarItem(lista, { id: `${i}`, nome: `item ${i}` });
+    return congelar(lista);
+  };
+  /** Remove um a um, anotando a posição como a tela faz. */
+  const remover = (lista: Lista, ...ids: string[]) => {
+    const remocoes = ids.map((id) => {
+      const posicao = lista.itens.findIndex((item) => item.id === id);
+      const item = lista.itens[posicao]!;
+      lista = removerItem(lista, id);
+      return { item, posicao };
+    });
+    return { lista: congelar(lista), remocoes };
+  };
+  const ids = (lista: Lista) => lista.itens.map((item) => item.id);
+
+  it('devolve tudo às posições originais, com preço e marcação', () => {
+    const original = congelar(porNoCarrinho(editarItem(cheia(5), '1', { precoCentavos: 500 }), '1'));
+    const { lista, remocoes } = remover(original, '1', '0', '3');
+    expect(restaurarItens(lista, remocoes)).toEqual({ lista: original, restantes: [] });
+  });
+
+  it('não duplica id', () => {
+    const lista = cheia(2);
+    expect(restaurarItens(lista, [{ item: lista.itens[0]!, posicao: 0 }])).toEqual({ lista, restantes: [] });
+  });
+
+  it('com a lista cheia, voltam primeiro as remoções mais antigas, e o resto depois', () => {
+    const original = cheia(ITENS_MAX);
+    const removida = remover(original, '5', '1', '2');
+    const comNovos = adicionarItem(adicionarItem(removida.lista, { id: 'x', nome: 'x' }), { id: 'y', nome: 'y' });
+
+    const parte = restaurarItens(comNovos, removida.remocoes);
+    expect(parte.lista.itens).toHaveLength(ITENS_MAX);
+    expect(ids(parte.lista)).toContain('5');
+    expect(parte.restantes.map((r) => r.item.id)).toEqual(['1', '2']);
+
+    const comEspaco = removerItem(removerItem(parte.lista, 'x'), 'y');
+    const resto = restaurarItens(comEspaco, parte.restantes);
+    expect(resto.restantes).toEqual([]);
+    expect(ids(resto.lista)).toEqual(ids(original));
+  });
+});
+
 describe('editarItem', () => {
+  it('un para kg sem novos valores mantém a quantidade e apaga o preço', () => {
+    const comPreco = editarItem(base(), 'a', { quantidadeMil: 3000, precoCentavos: 500 });
+    expect(editarItem(comPreco, 'a', { unidade: 'kg' }).itens[0]).toMatchObject({
+      unidade: 'kg',
+      quantidadeMil: 3000,
+      precoCentavos: null,
+    });
+  });
+
   it('muda só o item pedido', () => {
     const lista = base();
     const nova = editarItem(lista, 'a', { nome: ' arroz integral ', quantidadeMil: 2000, precoCentavos: 899 });
@@ -176,6 +269,13 @@ describe('resumirLista', () => {
     expect(resumirLista(lista)).toEqual({ totalCentavos: 0, semPreco: 1, faltando: 1 });
     lista = porNoCarrinho(lista, 'b');
     expect(resumirLista(lista)).toEqual({ totalCentavos: 4988, semPreco: 1, faltando: 0 });
+  });
+});
+
+describe('preço zero', () => {
+  it('item no carrinho com preço zero não conta como sem preço', () => {
+    const lista = porNoCarrinho(editarItem(base(), 'a', { precoCentavos: 0 }), 'a');
+    expect(resumirLista(lista)).toEqual({ totalCentavos: 0, semPreco: 0, faltando: 1 });
   });
 });
 

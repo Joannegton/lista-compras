@@ -11,8 +11,9 @@ App web para montar a lista em casa e, no mercado, informar quantidade e preço 
 - `npm run dev`: desenvolvimento
 - `npm test`: Vitest
 - `npm run build`: typecheck e build para `dist/`
+- `npm run e2e`: Playwright contra o build, com a CSP de produção (na primeira vez, `npx playwright install chromium`)
 
-Uma mudança só está pronta com `npm test` e `npm run build` passando.
+Uma mudança só está pronta com `npm test` e `npm run build` passando; se mexer em tela, `npm run e2e` também.
 
 ## Fluxo com os agentes
 

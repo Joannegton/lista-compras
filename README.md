@@ -13,6 +13,7 @@ npm install
 npm run dev
 npm test
 npm run build
+npm run e2e   # na primeira vez: npx playwright install chromium
 ```
 
 ## Os agentes
