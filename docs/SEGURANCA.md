@@ -1,0 +1,30 @@
+# Segurança
+
+Objetivo principal: **o app não pode ser o caminho para comprometer a VPS**.
+
+## Por que não ter login é seguro aqui
+
+O endereço é público, mas não há nada atrás dele. Quem abrir recebe o mesmo app vazio e a própria lista, no próprio aparelho. Não há API, banco, upload, senha ou chave no servidor.
+
+## Garantias
+
+| Ameaça | Proteção |
+|---|---|
+| Invadir a VPS pelo app | Só arquivos estáticos; nenhum código nosso executa no servidor |
+| Falha no próprio nginx | Usuário comum, sem capabilities, `no-new-privileges`, disco só leitura, sem pasta do host nem `docker.sock` |
+| Acesso direto pelo IP da VPS | Nenhuma porta publicada; a única entrada é o túnel do Cloudflare |
+| Consumir os recursos da VPS | 64 MB, meia CPU, 50 processos, tempo limite de conexão e logs com rotação |
+| Script injetado por nome de item ou link | Preact escapa o texto; CSP sem inline, `eval` ou origem externa |
+| Lista importada maliciosa | Limite de tamanho, validação e confirmação (Fase 3) |
+| Dependência comprometida | Uma única dependência de runtime, lockfile, `--ignore-scripts`, imagens fixadas por digest |
+
+`tests/seguranca.test.ts` trava as principais garantias.
+
+## O que isto não cobre
+
+- **O resto da VPS.** SSH, firewall, atualizações e outros serviços são responsabilidade de quem a administra. O mínimo está em `docs/DEPLOY.md`.
+- **A rede `backend` é compartilhada.** Se o nginx fosse comprometido, ele poderia tentar conexões com os outros contêineres dessa rede, como um banco. Por isso eles precisam ter senha própria. Uma rede só para o app e o `cloudflared` eliminaria esse caminho.
+- **Ataque de negação de serviço em volume.** O Cloudflare absorve boa parte e os limites protegem os outros serviços da máquina, mas o site pode cair.
+- **A conta do Cloudflare.** Quem a controla controla o que o domínio entrega: use verificação em duas etapas. O Cloudflare também vê os acessos (não a lista, que nunca sai do aparelho).
+- **Quem usa o aparelho desbloqueado** vê a lista: ela não é cifrada.
+- Digest fixo não se atualiza sozinho: veja "Manutenção" em `docs/DEPLOY.md`.

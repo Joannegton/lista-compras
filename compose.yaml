@@ -1,0 +1,31 @@
+# Nenhuma porta é aberta na VPS. Quem publica o app, com HTTPS, é o contêiner do cloudflared (docs/DEPLOY.md).
+name: lista-mercado
+services:
+  web:
+    build: .
+    image: lista-mercado:local
+    restart: unless-stopped
+    # Sem "ports" de propósito: só o cloudflared, na mesma rede, alcança o app em http://lista-mercado:8080.
+    networks:
+      backend:
+        aliases: [lista-mercado]
+    # Contenção: mesmo que o nginx seja comprometido, sem root, sem capabilities, disco só leitura e recursos limitados.
+    # Nunca monte pastas do host nem o docker.sock aqui.
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 50
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+networks:
+  # Rede que já existe na VPS, a mesma do cloudflared. O compose não a cria nem a apaga.
+  backend:
+    external: true

@@ -1,0 +1,26 @@
+{
+  "name": "lista-mercado",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lista de compras para montar em casa e somar no mercado. Sem login e sem backend: os dados ficam no aparelho.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}
