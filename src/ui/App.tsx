@@ -316,10 +316,10 @@ export function App() {
         )}
       </main>
       <div class="rodape">
-        {/* No rodapé para não empurrar a lista; some quando "Atualizar" descartaria algo em andamento. */}
+        {/* No rodapé para não empurrar a lista; some quando "Atualizar" descartaria algo em andamento ou não salvo. */}
         {/* Sempre montado: leitores de tela só anunciam o que surge dentro de uma região que já existia. */}
         <div role="status">
-          {atualizar && !recebida && !pendente && editores === 0 && <AvisoVersao atualizar={atualizar} />}
+          {atualizar && salvo && !recebida && !pendente && editores === 0 && <AvisoVersao atualizar={atualizar} />}
         </div>
         {pendente && (
           <Desfazer

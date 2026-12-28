@@ -264,6 +264,8 @@ test.describe('versão nova publicada', () => {
     await item(page, 'arroz').click();
     await publicar(page);
     await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())!.waiting);
+    // Tempo para o aviso surgir, se fosse surgir.
+    await page.waitForTimeout(500);
     await expect(aviso(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(aviso(page)).toBeVisible();
@@ -287,6 +289,35 @@ test.describe('versão nova publicada', () => {
     await page.getByRole('button', { name: 'Remover arroz' }).click();
     await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
     await expect(aviso(page)).toHaveCount(0);
+  });
+
+  test('o aviso some enquanto a lista não está salva, porque "Atualizar" a perderia', async ({ page }) => {
+    await visitar(page, endereco);
+    await publicar(page);
+    await expect(aviso(page)).toBeVisible();
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('cheio', 'QuotaExceededError');
+      };
+    });
+    await adicionar(page, 'arroz');
+    await expect(page.getByText('Não foi possível salvar neste aparelho')).toBeVisible();
+    await expect(aviso(page)).toHaveCount(0);
+  });
+
+  test('o aviso espera o editor do mercado', async ({ page }) => {
+    await visitar(page, endereco);
+    await adicionar(page, 'arroz');
+    await aba(page, 'No mercado').click();
+    await item(page, 'arroz').click();
+    await publicar(page);
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())!.waiting);
+    // Tempo para o aviso surgir, se fosse surgir.
+    await page.waitForTimeout(500);
+    await expect(aviso(page)).toHaveCount(0);
+    // Trocar de aba desmonta o editor aberto e libera o aviso.
+    await aba(page, 'Em casa').click();
+    await expect(aviso(page)).toBeVisible();
   });
 
   test('cache incompleto e asset antigo fora do servidor não deixam a tela em branco', async ({ page }) => {

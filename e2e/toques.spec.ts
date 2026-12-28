@@ -12,20 +12,26 @@ async function centro(alvo: Locator): Promise<Ponto> {
   return { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
 }
 
-/** Toca e devolve uma espera que completa `intervalo` ms desde este toque, descontando o que se fez no meio. */
+/**
+ * Para o relógio da página, toca e devolve o segundo toque, que acontece `intervalo` ms depois no
+ * relógio dela. Com o tempo real, uma máquina lenta estouraria a janela da proteção e o teste falharia à toa.
+ */
 async function tocar(page: Page, { x, y }: Ponto, intervalo: number) {
-  const inicio = Date.now();
+  // Repete se, numa máquina lenta, o instante pedido já tiver passado quando a pausa chegar.
+  await expect(async () => page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))).toPass();
   await page.touchscreen.tap(x, y);
-  return () => page.waitForTimeout(Math.max(0, intervalo - (Date.now() - inicio)));
+  return async () => {
+    await page.clock.runFor(intervalo);
+    await page.touchscreen.tap(x, y);
+    await page.clock.resume();
+  };
 }
 
 /** Dois toques no mesmo ponto da tela, como um dedo nervoso: o segundo cai no que estiver lá. */
 async function toqueDuplo(page: Page, alvo: Locator, intervalo: number) {
   await alvo.scrollIntoViewIfNeeded();
-  const { x, y } = await centro(alvo);
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(intervalo);
-  await page.touchscreen.tap(x, y);
+  const tocarDeNovo = await tocar(page, await centro(alvo), intervalo);
+  await tocarDeNovo();
 }
 
 /**
@@ -144,6 +150,11 @@ test('desfazer com a lista cheia avisa e mantém o desfazer', async ({ page }) =
 test.describe('toque duplo com o dedo, 360 x 640', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+  });
+
   for (const ms of [250, 700]) {
     test(`B1: "Nova compra" não confirma nada (${ms} ms)`, async ({ page }) => {
       await semear(page, 15);
@@ -190,10 +201,9 @@ test.describe('toque duplo com o dedo, 360 x 640', () => {
         const linha = item(page, 'item 7');
         await linha.scrollIntoViewIfNeeded();
         const ponto = { x, y: (await centro(linha)).y };
-        const esperar = await tocar(page, ponto, ms);
+        const tocarDeNovo = await tocar(page, ponto, ms);
         await porSobODedo(page, alvo, ponto);
-        await esperar();
-        await page.touchscreen.tap(ponto.x, ponto.y);
+        await tocarDeNovo();
 
         await expect(page.getByRole('form', { name: 'Editar item 7' })).toBeVisible();
         await expect(page.locator('.total')).toContainText(noCarrinho ? 'faltam 0' : 'faltam 15');
@@ -219,11 +229,10 @@ test.describe('toque duplo com o dedo, 360 x 640', () => {
         // A coluna do botão de baixo, na altura do "Desfazer": os dois ficam à direita.
         const ponto = { x: (await centro(embaixo)).x, y: (await centro(botaoDesfazer(page))).y };
         await page.waitForTimeout(900);
-        const esperar = await tocar(page, ponto, ms);
+        const tocarDeNovo = await tocar(page, ponto, ms);
         await expect(nomes(page)).toHaveCount(15);
         await porSobODedo(page, embaixo, ponto);
-        await esperar();
-        await page.touchscreen.tap(ponto.x, ponto.y);
+        await tocarDeNovo();
         await page.waitForTimeout(100);
 
         await expect(nomes(page)).toHaveCount(15);
