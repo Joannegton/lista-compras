@@ -1,15 +1,21 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+
+/** Junta os erros de console, exceções e violações de CSP das páginas do contexto. */
+export async function vigiar(context: BrowserContext): Promise<string[]> {
+  const erros: string[] = [];
+  context.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+  context.on('weberror', (e) => erros.push(e.error().message));
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP: ${e.violatedDirective}`));
+  });
+  return erros;
+}
 
 /** Todo teste falha se houver erro no console, exceção na página ou violação de CSP. */
 export const test = base.extend<{ semErros: void }>({
   semErros: [
     async ({ context }, use) => {
-      const erros: string[] = [];
-      context.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
-      context.on('weberror', (e) => erros.push(e.error().message));
-      await context.addInitScript(() => {
-        document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP: ${e.violatedDirective}`));
-      });
+      const erros = await vigiar(context);
       await use();
       expect(erros).toEqual([]);
     },

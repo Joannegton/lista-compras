@@ -40,13 +40,19 @@ const BRUTO_MAX = 1000;
 const INVISIVEIS =
   /(?!\u200D(?<=\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0F]*\u200D)(?=\p{Extended_Pictographic}))[\p{Cc}\p{Cf}]/gu;
 
-/** Nome em uma linha, sem invisíveis nem espaços sobrando, ou null se ficar fora dos limites. */
+/** Metade de um par UTF-16 sozinha: com a flag u, um par inteiro não casa. */
+const MAL_FORMADO = /\p{Cs}/u;
+
+/** Algo que se vê: nem espaço, nem ignorável, nem acento solto, nem o braille em branco. */
+const VISIVEL = /[^\p{Default_Ignorable_Code_Point}\p{White_Space}\p{M}\u2800]/u;
+
+/** Nome em uma linha, sem invisíveis nem espaços sobrando, ou null se inválido ou fora dos limites. */
 export function normalizarNome(nome: string): string | null {
-  if (nome.length > BRUTO_MAX) return null;
+  if (nome.length > BRUTO_MAX || MAL_FORMADO.test(nome)) return null;
   // Quebras e tabulações viram espaço antes, senão sairiam junto com os controles e colariam palavras.
   const limpo = nome.replace(/[\t\n\v\f\r\u0085]/g, ' ').replace(INVISIVEIS, '').replace(/\s+/g, ' ').trim();
   const tamanho = [...limpo].length;
-  return tamanho >= NOME_MIN && tamanho <= NOME_MAX ? limpo : null;
+  return tamanho >= NOME_MIN && tamanho <= NOME_MAX && VISIVEL.test(limpo) ? limpo : null;
 }
 
 /*
@@ -151,6 +157,30 @@ export function resumirLista(lista: Lista): Resumo {
 export function novaCompra(lista: Lista, modo: 'manter' | 'zerar'): Lista {
   if (modo === 'zerar') return listaVazia();
   return { ...lista, itens: lista.itens.map((item) => ({ ...item, precoCentavos: null, noCarrinho: false })) };
+}
+
+/** Nome para comparar entre aparelhos: sem diferenciar maiúsculas e acentos. */
+function chaveDoNome(nome: string): string {
+  return nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+}
+
+/** A lista recebida com ids deste aparelho: os de fora nunca são aproveitados. */
+export function comIdsNovos(lista: Lista, novoId: () => string): Lista {
+  return { ...lista, itens: lista.itens.map((item) => ({ ...item, id: novoId() })) };
+}
+
+/**
+ * Mantém os itens atuais como estão e acrescenta os recebidos cujo nome ainda não existe neles,
+ * só com nome, unidade e quantidade: preço e carrinho são da compra de quem enviou.
+ * Devolve a própria lista atual se não há nada novo, ou null se passaria do limite de itens.
+ */
+export function juntarListas(atual: Lista, recebida: Lista, novoId: () => string): Lista | null {
+  const nomes = new Set(atual.itens.map((item) => chaveDoNome(item.nome)));
+  const novos = recebida.itens.filter((item) => !nomes.has(chaveDoNome(item.nome)));
+  if (novos.length === 0) return atual;
+  if (atual.itens.length + novos.length > ITENS_MAX) return null;
+  const acrescentados = novos.map((item) => ({ ...item, id: novoId(), precoCentavos: null, noCarrinho: false }));
+  return { ...atual, itens: [...atual.itens, ...acrescentados] };
 }
 
 function marcar(lista: Lista, id: string, noCarrinho: boolean): Lista {

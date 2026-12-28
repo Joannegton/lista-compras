@@ -79,17 +79,17 @@ Agentes: dev, revisor.
 
 Agentes: dev, revisor e seguranca.
 
-### Fase 3: enviar para o celular
+### Fase 3: enviar para o celular (concluída)
 
 1. Exportar como link `#l=...` e como código para copiar.
 2. Importar pelos dois caminhos, com prévia e escolha entre juntar, substituir ou cancelar.
 3. Limpar o `#` da barra de endereço depois de ler.
 
 **Aceite**
-- [ ] A lista chega igual ao outro aparelho, com acentos
-- [ ] Conteúdo acima de 64 KB, malformado ou de versão desconhecida não altera a lista atual; campos extras são descartados
-- [ ] Nada é importado sem confirmação
-- [ ] A lista não aparece em nenhuma requisição ao servidor
+- [x] A lista chega igual ao outro aparelho, com acentos
+- [x] Conteúdo acima de 64 KB, malformado ou de versão desconhecida não altera a lista atual; campos extras são descartados
+- [x] Nada é importado sem confirmação
+- [x] A lista não aparece em nenhuma requisição ao servidor
 
 Agentes: dev, revisor e seguranca.
 
