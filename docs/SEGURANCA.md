@@ -4,7 +4,7 @@ Objetivo principal: **o app não pode ser o caminho para comprometer a VPS**.
 
 ## Por que não ter login é seguro aqui
 
-O endereço é público, mas não há nada atrás dele. Quem abrir recebe o mesmo app vazio e a própria lista, no próprio aparelho. Não há API, banco, upload, senha ou chave no servidor.
+O endereço é público e a lista é compartilhada (decisão do usuário, 2026-12-28): sem `LISTA_TOKEN`, quem abrir vê e modifica a mesma lista. A API (`server/`) só aceita a lista validada (máx. 300 itens, corpo até 128k), guarda um JSON em volume próprio e roda contida como o nginx, numa rede interna só com ele. Com `LISTA_TOKEN` definido na VPS, a API exige a chave (`?chave=` uma vez por aparelho).
 
 ## Garantias
 

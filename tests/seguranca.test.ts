@@ -31,6 +31,30 @@ services:
     networks:
       backend:
         aliases: [lista-mercado]
+      interna:
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 50
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+  api:
+    build: ./server
+    image: lista-mercado-api:local
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      LISTA_TOKEN: "\${LISTA_TOKEN:-}"
+    volumes:
+      - dados:/dados
     read_only: true
     tmpfs:
       - /tmp:noexec,nosuid,size=16m,mode=1777
@@ -48,6 +72,9 @@ services:
 networks:
   backend:
     external: true
+  interna:
+volumes:
+  dados:
 `.trim();
 
 describe('garantias de segurança', () => {
@@ -84,9 +111,10 @@ describe('garantias de segurança', () => {
     expect(csp).not.toMatch(/unsafe-|https?:|\*|data:/);
   });
 
-  it('o servidor só entrega arquivos (sem proxy para outro serviço)', () => {
+  it('o nginx só faz proxy de /api/ para a api interna', () => {
     const diretivas = ler('deploy/nginx.conf').replace(/#.*$/gm, '');
-    expect(diretivas).not.toMatch(/proxy_pass|fastcgi_pass|autoindex/);
+    expect(diretivas.match(/proxy_pass[^;]+;/g)).toEqual(['proxy_pass http://api:8081;']);
+    expect(diretivas).not.toMatch(/fastcgi_pass|autoindex/);
   });
 
   it.each([...fontes, 'index.html'])('%s não injeta HTML, não executa texto e não chama terceiros', (arquivo) => {

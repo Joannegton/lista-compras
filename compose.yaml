@@ -9,8 +9,36 @@ services:
     networks:
       backend:
         aliases: [lista-mercado]
+      interna:
     # Contenção: mesmo que o nginx seja comprometido, sem root, sem capabilities, disco só leitura e recursos limitados.
     # Nunca monte pastas do host nem o docker.sock aqui.
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 50
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # API da lista compartilhada: guarda a lista comum em volume próprio.
+  # Sem porta publicada; só o nginx (web) alcança, na rede interna do projeto.
+  api:
+    build: ./server
+    image: lista-mercado-api:local
+    restart: unless-stopped
+    networks: [interna]
+    environment:
+      # Opcional: defina num compose.override.yaml na VPS para exigir ?chave=... de quem abre.
+      LISTA_TOKEN: "${LISTA_TOKEN:-}"
+    volumes:
+      - dados:/dados
     read_only: true
     tmpfs:
       - /tmp:noexec,nosuid,size=16m,mode=1777
@@ -30,3 +58,8 @@ networks:
   # Rede que já existe na VPS, a mesma do cloudflared. O compose não a cria nem a apaga.
   backend:
     external: true
+  # Só web <-> api; a api não fica na rede compartilhada da VPS.
+  interna:
+
+volumes:
+  dados:

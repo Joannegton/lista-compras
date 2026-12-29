@@ -1,6 +1,6 @@
 # Lista de Mercado
 
-Monte a lista em casa; no mercado, informe quantidade e preço e veja o total antes do caixa. Sem login e sem backend: a lista fica no seu aparelho.
+Monte a lista em casa; no mercado, informe quantidade e preço e veja o total antes do caixa. Lista compartilhada: quem abre o endereço vê e modifica a mesma lista, sincronizada pelo servidor (com cópia local para abrir offline).
 
 **Estado:** veja as fases concluídas em [`docs/PLANO.md`](docs/PLANO.md).
 
