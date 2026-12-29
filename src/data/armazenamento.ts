@@ -109,6 +109,13 @@ export function abrirArmazem(armazenamento: Armazenamento | null) {
       return estado;
     },
 
+    /** Adota a lista vinda do servidor (sincronização) e a guarda como cópia local. */
+    adotar(lista: Lista): Estado {
+      const salvo = !preservar && armazenamento !== null && gravar(armazenamento, CHAVE, JSON.stringify(lista));
+      estado = { ...estado, lista, salvo };
+      return estado;
+    },
+
     dispensarProblema(): Estado {
       estado = { ...estado, problema: null };
       return estado;

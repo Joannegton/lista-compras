@@ -76,4 +76,5 @@ curl -X POST -o /dev/null -w '%{http_code}\n' https://SEU_SUBDOMINIO/   # 405
 - **Como a versão nova chega:** o aparelho a procura ao abrir o app e mostra "Versão nova disponível"; ela entra ao tocar em "Atualizar" ou depois de fechar todas as janelas do app (o que vale também se a versão antiga estiver com defeito). Não crie no Cloudflare regra de cache para a página nem para o `sw.js`.
 - **Todo mês:** `npm audit` no seu computador, troca dos digests do `Dockerfile` pelos atuais (`docker buildx imagetools inspect node:24-alpine` e `docker buildx imagetools inspect nginxinc/nginx-unprivileged:stable-alpine`) e novo build.
 - **Voltar atrás:** `git checkout <commit anterior>` e suba de novo. As listas estão nos aparelhos e não são afetadas. Nunca volte a uma versão sem `sw.js` (anterior à Fase 4): o service worker já instalado continuaria servindo a versão que está no aparelho.
-- **Backup:** não há dado no servidor.
+- **Backup:** a lista comum fica no volume `dados` do serviço `api` (`/dados/lista.json`); inclua o volume no backup da VPS. Na primeira subida, a lista nasce com os 25 itens da rave.
+- **Chave (opcional):** sem `LISTA_TOKEN`, quem tem o endereço vê e modifica a lista. Para exigir chave, defina `LISTA_TOKEN` num `compose.override.yaml` na VPS e abra o app uma vez com `?chave=VALOR` em cada aparelho (a chave fica guardada e sai da barra).

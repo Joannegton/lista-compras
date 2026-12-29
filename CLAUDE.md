@@ -35,7 +35,7 @@ Ao chamar um agente, diga a fase e os arquivos. Ao revisor e ao seguranca, não 
 
 ## Regras invioláveis
 
-- **Sem backend, login, analytics ou chamada a terceiros.** Mudar isso é decisão do usuário.
+- **Backend só o da lista compartilhada** (`server/`, decisão do usuário em 2026-12-28): sem login, analytics ou chamada a terceiros. Chave opcional via `LISTA_TOKEN`.
 - **Dinheiro em centavos inteiros; quantidade em milésimos inteiros** (1,250 kg = 1250). Nunca guarde nem some reais em ponto flutuante.
 - Subtotal arredondado por item, meio para cima. Total é a soma dos subtotais.
 - Sem `innerHTML`, `dangerouslySetInnerHTML`, `eval`, script ou estilo inline. A CSP não ganha exceção.
